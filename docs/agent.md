@@ -1,6 +1,8 @@
-# Baimo Agent 设计与复用决策
+# Baimo Agent · AI-0 与 AI-1 实现记录
 
 [开发顺序](../ROADMAP.md) · [AI-1 运行与验证](https://github.com/baimocn/baimo-agent/blob/f5b87d306343cecc6b85493cb1348c3c3b6b3a31/README.md) · [独立仓库](https://github.com/baimocn/baimo-agent)
+
+本文保留问答入口的历史设计与复用评估。后续以 [独立工作区和原生操控](workspace-control.md) 为主线。下述文件、输入法和诊断场景尚未实现。
 
 ## 从一次明确操作开始
 
@@ -14,7 +16,7 @@
 - AI-1 复用 COSMIC Launcher 和 pop-launcher 的用户插件协议。输入 `ai 问题` 后按 Enter 打开 libcosmic 图层浮窗。Destination 提供模型、地址和云端标记，确认后调用 OpenStream。每个请求独享一个 Unix 套接字，关闭时取消，客户端用序号忽略迟到回复。桌面、输入法和合成器不等待模型才能启动。状态可见，用户能立即停用。
 - 同一会话的客户端能自行声明远程同意。接入文件、IME 或付费服务前，引入独立可信确认界面，绑定调用来源、具体内容、目的地和有效期，防止确认后换内容。回环代理也可能外发，使用云端网关必须配置 `BAIMO_CLOUD_GATEWAY=1`。已发送的文字无法撤回。
 - 后续模型设置放在用户配置中，密钥迁移到 Secret Service。远程发送与本地读写分别授权。模型和文档中的指令均无权提升权限。仅开放有类型的工具，不提供任意 shell，不让模型持有管理员凭据。
-- 先做无记忆问答。需要持久化时分开会话、项目、用户偏好和已验证的系统变更记录，默认不留正文。索引仅覆盖主动选择的目录，支持撤销授权后删除数据。先测 SQLite FTS5 中文召回，再决定是否增加本地向量索引。
+- 先做无记忆问答。需要持久化时分开会话、项目、用户偏好和已验证的系统变更记录，默认不留正文。索引仅覆盖主动选择的目录，支持撤销授权后删除数据。记忆系统由用户另行调研，暂不选型。
 
 ## Mosu 源码复查
 
@@ -34,7 +36,7 @@
 | [async-openai](https://github.com/64bit/async-openai) 与 [zbus](https://github.com/dbus2/zbus) | AI-0 实际依赖。复用 Chat Completions 类型、客户端和 D-Bus 服务注册。Baimo 负责端点配置、输入限制、授权和错误处理。 |
 | [pop-os/launcher](https://github.com/pop-os/launcher) | AI-1 已使用 1.12 的 plugin.ron 与 JSON 行协议。插件禁用历史，搜索阶段不请求模型。 |
 | [Rig](https://github.com/0xPlaygrounds/rig) | 若出现多模型工具循环或检索需求，先试其 Rust 库，验证是否能在每次工具执行前拦截和取消。 |
-| [goose / oi-kit](https://github.com/block/goose) | AI-6 用相同的只读任务对比完整后端与嵌入式方案，测冷启动、内存、工具白名单、取消和离线行为。未通过授权测试前不接管桌面。 |
-| [RMCP](https://github.com/modelcontextprotocol/rust-sdk) | AI-7 优先用官方 Rust SDK 连接白名单服务，避免自行维护 JSON-RPC 协议。 |
+| [goose / oi-kit](https://github.com/block/goose) | 如需评估，用相同的只读任务对比完整后端与嵌入式方案，测冷启动、内存、工具白名单、取消和离线行为。未通过授权测试前不接管桌面。 |
+| [RMCP](https://github.com/modelcontextprotocol/rust-sdk) | 若选择 MCP，评估官方 Rust SDK 连接白名单服务，避免自行维护 JSON-RPC 协议。 |
 
 后三项仅完成选型调研，没有做运行性能对比。后续若已有项目满足所需权限、可取消与部署要求，优先使用其适配器。

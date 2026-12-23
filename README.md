@@ -1,8 +1,10 @@
 # Baimo OS
 
-面向 Arch Linux / CachyOS 的 COSMIC 桌面定制项目。这里维护中文输入相关的合成器补丁、增强文件管理器、输入法套件，以及在两套已知版本之间切换的工具。
+面向 Arch Linux / CachyOS 的 COSMIC 桌面定制项目。长期目标是让用户与 Codex、Gemini、ZCode 等现有 Agent 在同一台电脑上并行工作，能够观察、协作和接管。
 
-**当前阶段 · P0**　可以从源码构建带补丁的 `cosmic-comp`。项目尚未发布系统镜像、二进制包或软件源。已有 COSMIC 桌面的用户可先阅读 [补丁原理与手动验收](cosmic-comp/README.md) 和 [开发路线](ROADMAP.md)。
+**当前研究**　[独立 AI 工作区与原生操控](docs/workspace-control.md) 正处于设计评审，尚未实现。参见 [验证计划](docs/workspace-validation.md)、[开发路线](ROADMAP.md) 与 [交接摘要](docs/handoff.md)。
+
+**现有能力**　可以从源码构建带补丁的 `cosmic-comp`，另有 Files、IME 与 AI-1 问答入口。尚未发布系统镜像、二进制包或软件源。已有 COSMIC 桌面的用户可阅读 [补丁原理与手动验收](cosmic-comp/README.md)。
 
 ## 从哪里开始
 
