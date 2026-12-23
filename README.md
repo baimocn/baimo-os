@@ -11,9 +11,9 @@
 | 输入一个字符后锁定状态消失 | [cosmic-comp](cosmic-comp/) | 在 1.12.0 的物理键盘和输入法虚拟键盘切换时保留 Caps Lock、Num Lock |
 | 找出磁盘空间占用、管理应用 | [cosmic-files](components/cosmic-files) | 存储总览、目录下钻、大文件筛选、分级清理和应用管理 |
 | 在 Wayland 下使用中文输入 | [cosmic-ime](components/cosmic-ime) | Fcitx5、Rime、候选窗、面板与小键盘选词修正 |
-| 可选的桌面 AI 服务 | [baimo-agent](components/baimo-agent/) | AI-0 用户会话服务、CLI、授权与单次文本问答 |
+| 可选的桌面 AI 服务 | [baimo-agent](components/baimo-agent/) | AI-1 全局入口、原生浮窗、流式问答与取消 |
 
-后三项通过 Git 子模块固定快照。构建合成器不会安装这些组件。AI 服务需单独启动，默认不连接模型。详见 [架构与复用决策](docs/agent.md)。若锁定灯保持亮而某个应用收不到数字，请先区分应用的按键处理与合成器的状态丢失。
+后三项通过 Git 子模块固定快照。构建合成器不会安装这些组件。AI 服务需单独配置。安装后在 COSMIC Launcher 输入 `ai` 或 `ai 问题` 打开浮窗，核对目的地后按 Enter 发送。详见 [架构与复用决策](docs/agent.md)。若锁定灯保持亮而某个应用收不到数字，请先区分应用的按键处理与合成器的状态丢失。
 
 ## 获取源码
 
