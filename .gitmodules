@@ -1,0 +1,6 @@
+[submodule "components/cosmic-files"]
+	path = components/cosmic-files
+	url = https://github.com/baimocn/cosmic-files.git
+[submodule "components/cosmic-ime"]
+	path = components/cosmic-ime
+	url = https://github.com/baimocn/cosmic-ime.git

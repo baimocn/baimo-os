@@ -1,0 +1,100 @@
+diff --git a/src/input/mod.rs b/src/input/mod.rs
+index 496fa07..006b0e4 100644
+--- a/src/input/mod.rs
++++ b/src/input/mod.rs
+@@ -288,6 +288,7 @@ impl State {
+                         self,
+                         &seat,
+                         &event.device(),
++                        event.key_code(),
+                     );
+ 
+                     let keycode = event.key_code();
+diff --git a/src/wayland/handlers/virtual_keyboard.rs b/src/wayland/handlers/virtual_keyboard.rs
+index e00fe74..9ca81e9 100644
+--- a/src/wayland/handlers/virtual_keyboard.rs
++++ b/src/wayland/handlers/virtual_keyboard.rs
+@@ -2,7 +2,7 @@
+ 
+ use crate::{config::xkb_config_to_wl, input::InputBackendId, state::State};
+ use smithay::{
+-    backend::input::{InputBackend, InputEvent},
++    backend::input::{InputBackend, InputEvent, Keycode},
+     input::Seat,
+     wayland::{
+         input_method::InputMethodSeat,
+@@ -43,9 +43,21 @@ pub fn update_virtual_keyboard_keymap<B: InputBackend>(
+     state: &mut State,
+     seat: &Seat<State>,
+     device: &B::Device,
++    keycode: Keycode,
+ ) where
+     <B as InputBackend>::Device: 'static,
+ {
++    // Switching keymaps while CapsLock/NumLock is held rebuilds the XKB state
++    // and replays the held key as a fresh press, toggling the lock a second
++    // time. The release is then absorbed and the lock state sticks. Lock keys
++    // do not need an IME keymap: skip the switch for them; the next text key
++    // will switch and restore the locked modifiers.
++    const CAPSLOCK: u32 = 58 + 8;
++    const NUMLOCK: u32 = 69 + 8;
++    if keycode == Keycode::new(CAPSLOCK) || keycode == Keycode::new(NUMLOCK) {
++        return;
++    }
++
+     let Some(keyboard) = seat.get_keyboard() else {
+         return;
+     };
+@@ -66,22 +78,52 @@ pub fn update_virtual_keyboard_keymap<B: InputBackend>(
+         (Some(keymap), Some(active_keymap)) if Arc::ptr_eq(&keymap, active_keymap) => {}
+         // Activate new virtual keyboard keymap
+         (Some(keymap), _) => {
++            let locked = keyboard.modifier_state().serialized.locked;
+             if let Err(err) = keyboard.set_keymap_from_string(state, keymap.to_string()) {
+                 error!(?err, "Failed to apply virtual keyboard keymap");
++                return;
+             }
+             *active_virtual_keyboard_keymap = Some(keymap);
++            restore_locked_modifiers(state, &keyboard, locked);
+         }
+         // Restore system keymap from config
+         (None, _) => {
+             let conf = state.common.config.xkb_config();
++            let locked = keyboard.modifier_state().serialized.locked;
+             if let Err(err) = keyboard.set_xkb_config(state, xkb_config_to_wl(&conf)) {
+                 error!(?err, "Failed to load provided xkb config");
++                return;
+             }
+             *active_virtual_keyboard_keymap = None;
++            restore_locked_modifiers(state, &keyboard, locked);
+         }
+     }
+ }
+ 
++/// Smithay rebuilds XKB state by replaying held keys. Keep the two core
++/// locks across this transition without importing the previous layout,
++/// held modifiers or unrelated lock bits into the new keymap.
++fn restore_locked_modifiers(
++    state: &mut State,
++    keyboard: &smithay::input::keyboard::KeyboardHandle<State>,
++    previous_locked: u32,
++) {
++    // XKB core modifiers Lock and Mod2 (MOD_NAME_CAPS and MOD_NAME_NUM).
++    const LOCKS: u32 = (1 << 1) | (1 << 4);
++    let current = keyboard.modifier_state().serialized;
++    let locked = (current.locked & !LOCKS) | (previous_locked & LOCKS);
++    if locked != current.locked {
++        keyboard.with_xkb_state(state, |mut context| {
++            context.set_modifier_mask(
++                current.depressed,
++                current.latched,
++                locked,
++                current.layout_effective,
++            );
++        });
++    }
++}
++
+ impl VirtualKeyboardHandler for State {
+     fn process_virtual_keyboard_event(&mut self, event: InputEvent<VirtualKeyboardBackend>) {
+         if let InputEvent::Special(special) = &event {

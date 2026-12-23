@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Manage the pinned COSMIC trial and fallback locally."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess as sp
+import tempfile
+
+ROOT = Path(__file__).resolve().parent
+LOCAL = ROOT / '.local'
+RECIPE = ROOT / 'cosmic-comp'
+BASE = '0681eaf68324d2afd8cac175d1e10a22b7d34cdf'
+CUSTOM = 'cosmic-comp-1:1.12.0-1.2-x86_64.pkg.tar.zst'
+VERSIONS = ('1.10', '1.12')
+
+
+def output(*args):
+    return sp.check_output(args, text=True).strip()
+
+
+def packages(version):
+    rows = (ROOT / 'manifests' / (version + '.sha256')).read_text().splitlines()
+    files = {}
+    for row in rows:
+        digest, name = row.split()
+        if Path(name).name != name or not name.endswith('.pkg.tar.zst'):
+            raise SystemExit('无效文件名 ' + name)
+        files[LOCAL / 'offline' / version / name] = digest
+    if len(files) != 28:
+        raise SystemExit('离线包清单不完整')
+    return files
+
+
+def verify(version):
+    files = packages(version)
+    for path, digest in files.items():
+        with path.open('rb') as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                raise SystemExit('哈希不符 ' + path.name)
+        if path.name != CUSTOM:
+            if sp.run(['pacman-key', '--verify', str(path)+'.sig', path],
+                      stdout=sp.DEVNULL, stderr=sp.DEVNULL).returncode:
+                raise SystemExit('签名异常 ' + path.name)
+    plan = output('pacman', '-U', '--print-format', '%n %v', '--noconfirm', *files)
+    expected = dict(line.split() for line in plan.splitlines())
+    held = set(output('pacman-conf', 'IgnorePkg').split())
+    if len(expected) != 28 or expected.keys() - held:
+        raise SystemExit(f'包数量或锁版异常 {expected.keys() - held}')
+    if any(not v.split(':')[-1].startswith(version+'.0-') for v in expected.values()):
+        raise SystemExit('混合版本，停止切换')
+    if version == '1.12' and expected.get('cosmic-comp') != '1:1.12.0-1.2':
+        raise SystemExit('缺少本地修复版')
+    print(version, '离线包、哈希、发行版签名与锁版检查通过', len(files), flush=True)
+    return expected
+
+
+def build():
+    LOCAL.mkdir(exist_ok=True, mode=0o700)
+    dest = Path(tempfile.mkdtemp(dir=LOCAL, prefix='build-'))
+    print('构建目录', dest, flush=True)
+    tar = dest / 'cosmic-comp.tar'
+    if (LOCAL / tar.name).exists():
+        shutil.copy2(LOCAL / tar.name, tar)
+    else:
+        src = dest / 'upstream'
+        sp.check_call(['git','clone','--depth','1','--branch','epoch-1.12.0',
+                       'https://github.com/pop-os/cosmic-comp.git',src])
+        if output('git','-C',src,'rev-parse','HEAD') != BASE:
+            raise SystemExit('上游标签与固定提交不一致')
+        sp.check_call(['git','-C',src,'archive','--prefix=cosmic-comp/',
+                       '--output='+str(tar),BASE])
+    for name in ['PKGBUILD','ime-locks.patch']:
+        shutil.copy2(RECIPE / name, dest)
+    # Keep build.rs from identifying the outer baimo-os repo as cosmic-comp.
+    env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(LOCAL), PKGDEST=str(dest))
+    sp.check_call(['makepkg','--nocheck'], cwd=dest, env=env)
+    print('构建完成', dest)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['status','prepare','build','upgrade','rollback'])
+    action = parser.parse_args().action
+    if action == 'status':
+        print(output('pacman','-Q','cosmic-comp','cosmic-session','fcitx5'))
+        print('文件管理器', shutil.which('cosmic-files'))
+        for v in VERSIONS:
+            print(v, '离线包数量', sum(p.is_file() for p in packages(v)))
+        return
+    if action == 'build':
+        build()
+        return
+    expected = verify('1.10')
+    target = '1.10' if action == 'rollback' else '1.12'
+    if target == '1.12':
+        expected = verify(target)
+    if action == 'prepare':
+        return
+    sp.check_call(['sudo','/usr/bin/pacman','-U','--needed',*packages(target)])
+    installed = dict(line.split() for line in output('pacman','-Q',*expected).splitlines())
+    if installed != expected:
+        raise SystemExit('已安装版本不符，请检查 pacman 日志')
+    print('28 个版本已核对。保存工作后注销再登录。')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, sp.CalledProcessError) as error:
+        raise SystemExit(str(error))

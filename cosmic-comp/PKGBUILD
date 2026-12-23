@@ -1,0 +1,61 @@
+# Baimo OS adaptation of the Arch Linux cosmic-comp recipe
+# Maintainer: Maxime Gauduin
+# Maintainer: Peter Jung
+# Contributor: soloturn
+# Contributor: Mark Wagie
+
+pkgname=cosmic-comp
+pkgver=1.12.0
+pkgrel=1.2
+epoch=1
+pkgdesc='COSMIC compositor with local IME lock fix'
+arch=(x86_64)
+url='https://github.com/pop-os/cosmic-comp'
+license=(GPL-3.0-only)
+groups=(cosmic)
+depends=(
+  fontconfig
+  libgcc
+  glibc
+  libdisplay-info
+  libseat.so
+  libinput
+  libxcb
+  libxkbcommon
+  mesa
+  pixman
+  systemd-libs
+  wayland
+)
+makedepends=(
+  cargo
+  git
+  patch
+  lld
+)
+
+options=(!lto !debug)
+source=(cosmic-comp.tar ime-locks.patch)
+sha256sums=(c1def3a0b8e8f2b881d8c9bb4d7b2e24583401571cf314e9cd1423c21d4b1e91
+            b6c9f9d04bd936bde9cbc60951379cbd3aa72d2c7e6f6d7875f7610ca357992f)
+
+prepare() {
+  cd cosmic-comp
+  patch -Np1 < ../ime-locks.patch
+  cargo fetch --locked --target x86_64-unknown-linux-gnu
+}
+
+build() {
+  cd cosmic-comp
+  export GIT_HASH=0681eaf-ime-locks
+  export RUSTFLAGS="-C link-arg=-fuse-ld=lld"
+  export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_OPT_LEVEL=2
+  cargo build --release --frozen -j 10
+}
+
+package() {
+  cd cosmic-comp
+  install -Dm755 target/release/cosmic-comp "$pkgdir/usr/bin/cosmic-comp"
+  install -Dm644 data/keybindings.ron "$pkgdir/usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/defaults"
+  install -Dm644 data/tiling-exceptions.ron "$pkgdir/usr/share/cosmic/com.system76.CosmicSettings.WindowRules/v1/tiling_exception_defaults"
+}

@@ -1,0 +1,14 @@
+/.local/
+*.pkg.tar.*
+__pycache__/
+.env
+.env.*
+*.pem
+*.key
+*.bundle
+*.tar.gz
+*.log
+/target/
+/pkg/
+/src/
+/pacman.conf*
