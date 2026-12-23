@@ -4,3 +4,6 @@
 [submodule "components/cosmic-ime"]
 	path = components/cosmic-ime
 	url = https://github.com/baimocn/cosmic-ime.git
+[submodule "components/baimo-agent"]
+	path = components/baimo-agent
+	url = https://github.com/baimocn/baimo-agent.git
