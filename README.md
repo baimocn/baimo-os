@@ -2,7 +2,9 @@
 
 面向 Arch Linux / CachyOS 的 COSMIC 桌面定制项目。长期目标是让用户与 Codex、Gemini、ZCode 等现有 Agent 在同一台电脑上并行工作，能够观察、协作和接管。
 
-**当前研究**　[独立 AI 工作区与原生操控](docs/workspace-control.md) 正处于设计评审，尚未实现。参见 [验证计划](docs/workspace-validation.md)、[开发路线](ROADMAP.md) 与 [交接摘要](docs/handoff.md)。
+**当前研究**　[独立 AI 工作区](docs/workspace-control.md)、[AI 原生应用协议](docs/native-apps.md)和[系统记忆中心](docs/memory.md)处于设计评审，尚未实现。先验证人机并行与定向操作，记忆使用独立的合成样本评估。
+
+[开发路线](ROADMAP.md) · [claude-mem 与 CLI-Anything 复用评估](docs/upstream-reuse.md) · [工作区验证计划](docs/workspace-validation.md) · [研发交接](docs/handoff.md)
 
 **现有能力**　可以从源码构建带补丁的 `cosmic-comp`，另有 Files、IME 与 AI-1 问答入口。尚未发布系统镜像、二进制包或软件源。已有 COSMIC 桌面的用户可阅读 [补丁原理与手动验收](cosmic-comp/README.md)。
 
