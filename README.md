@@ -2,11 +2,27 @@
 
 面向 Arch Linux / CachyOS 的 COSMIC 桌面定制项目。长期目标是让用户与 Codex、Gemini、ZCode 等现有 Agent 在同一台电脑上并行工作，能够观察、协作和接管。
 
-**当前研究**　[独立 AI 工作区](docs/workspace-control.md)、[AI 原生应用协议](docs/native-apps.md)和[系统记忆中心](docs/memory.md)处于设计评审，尚未实现。先验证人机并行与定向操作，记忆使用独立的合成样本评估。
+**当前研究**　[独立 AI 工作区](docs/workspace-control.md)、[AI 原生应用协议](docs/native-apps.md)和[系统记忆中心](docs/memory.md)处于设计评审，尚未实现。默认让 AI 自主执行，用户可随时查看、指导和接管。先验证后台独立运行与定向操作，记忆使用独立的合成样本评估。
 
 [开发路线](ROADMAP.md) · [claude-mem 与 CLI-Anything 复用评估](docs/upstream-reuse.md) · [工作区验证计划](docs/workspace-validation.md) · [研发交接](docs/handoff.md)
 
 **现有能力**　可以从源码构建带补丁的 `cosmic-comp`，另有 Files、IME 与 AI-1 问答入口。尚未发布系统镜像、二进制包或软件源。已有 COSMIC 桌面的用户可阅读 [补丁原理与手动验收](cosmic-comp/README.md)。
+
+## 全景架构与复用进度
+
+[![Baimo OS 架构图。已有 COSMIC 补丁、Files、IME、Agent 问答入口。计划由工作区、原生应用协议和记忆中心连接现有 Harness 与独立执行环境。](docs/architecture.svg)](docs/architecture.svg)
+
+**绿色**为主仓已有补丁和三个子模块。**蓝色**为拟复用的外部工具或接口，**紫色**为待开发能力，**灰色**为设计参考。点击图片可放大。图中候选项目没有随仓库安装。
+
+目标体验是用户在工作区 1 看视频时，AI 在独立会话工作。进入工作区 2 可以看整桌面或指定窗口，关闭观察后任务继续。应用支持定向接口时优先操作业务对象。需要焦点的应用留在内部显示，避免使用用户的全局键鼠。
+
+| 设计路径 | 下一步要验证的内容 |
+| --- | --- |
+| [W · 执行与显示](docs/workspace-architecture.md) | Sway 无头输出 → WayVNC 整桌面或单窗 → 本地观察。验证断开存活、输入隔离和同名窗口 |
+| [A · 原生操作](docs/native-apps.md) | Harness → 权限检查 → 浏览器、Files 或编辑器 → 业务回读和任务回执 |
+| [M · 记忆与交接](docs/memory.md) | 获准的摘要进入可更正、可遗忘的记忆中心。任务检查点独立保存 |
+
+从[W0 / A0 首轮验证手册](docs/w0-a0.md)查看样本、反例和通过条件。以上为目标体验，桌面实验尚未执行。
 
 ## 从哪里开始
 
@@ -27,7 +43,7 @@ cd baimo-os
 git submodule status
 ```
 
-已有主仓库时运行 `git submodule update --init --recursive`。两个子仓库均提供 `baimo-os-public` 分支，主仓库固定到具体提交。GitHub 下载的主仓库 ZIP 不含子模块内容。
+已有主仓库时运行 `git submodule update --init --recursive`。Files 和 IME 两个子仓库均提供 `baimo-os-public` 分支，主仓库固定到具体提交。GitHub 下载的主仓库 ZIP 不含子模块内容。
 
 ## 构建合成器
 
