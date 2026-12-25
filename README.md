@@ -2,7 +2,7 @@
 
 面向 Arch Linux / CachyOS 的 COSMIC 桌面定制项目。长期目标是让用户与 Codex、Gemini、ZCode 等现有 Agent 在同一台电脑上并行工作，能够观察、协作和接管。
 
-**当前研究**　[独立 AI 工作区](docs/workspace-control.md)、[AI 原生应用协议](docs/native-apps.md)和[系统记忆中心](docs/memory.md)处于设计评审，尚未实现。默认让 AI 自主执行，用户可随时查看、指导和接管。先验证后台独立运行与定向操作，记忆使用独立的合成样本评估。
+**W1.3 / A1 实验版**　[Rust 工作空间管理器](components/baimo-agent)已接入独立 Sway 桌面、项目副本和[Files 原生操控](components/cosmic-files)。在单屏 COSMIC 上，切到工作区 2 可只读观察，观察器不注册普通任务窗口。[系统记忆中心](docs/memory.md)仍处于设计阶段。
 
 [开发路线](ROADMAP.md) · [claude-mem 与 CLI-Anything 复用评估](docs/upstream-reuse.md) · [工作区验证计划](docs/workspace-validation.md) · [研发交接](docs/handoff.md)
 
@@ -22,7 +22,7 @@
 | [A · 原生操作](docs/native-apps.md) | Harness → 权限检查 → 浏览器、Files 或编辑器 → 业务回读和任务回执 |
 | [M · 记忆与交接](docs/memory.md) | 获准的摘要进入可更正、可遗忘的记忆中心。任务检查点独立保存 |
 
-从[W0 / A0 首轮验证手册](docs/w0-a0.md)查看样本、反例和通过条件。以上为目标体验，桌面实验尚未执行。
+从[W0 / A0 首轮验证手册](docs/w0-a0.md)查看样本、反例和通过条件。当前实现通过本地套接字传输整桌面画面。单窗口融合与接管仍待验证。
 
 ## 从哪里开始
 
